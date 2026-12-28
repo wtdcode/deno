@@ -100,7 +100,8 @@ impl<C: OpMappingContext> Default for FuturesUnorderedDriver<C> {
 impl<C: OpMappingContext> FuturesUnorderedDriver<C> {
   #[inline(always)]
   fn ensure_task(&self) {
-    if !self.task_set.get() {
+    // There is no executor to spawn on in WASI: `poll_ready` polls the task.
+    if !cfg!(target_os = "wasi") && !self.task_set.get() {
       self.spawn_task();
     }
   }
@@ -214,6 +215,14 @@ impl<C: OpMappingContext> OpDriver<C> for FuturesUnorderedDriver<C> {
     &self,
     cx: &mut Context,
   ) -> Poll<(PromiseId, OpId, OpResult<C>)> {
+    if cfg!(target_os = "wasi")
+      && self.completed_ops.borrow().is_empty()
+      && let MaybeTask::Task(mut task) = self.task.take()
+    {
+      // It never ends, so it is always there for the next time.
+      let _ = task.as_mut().poll(cx);
+      self.task.set(MaybeTask::Task(task));
+    }
     let mut ops = self.completed_ops.borrow_mut();
     if ops.is_empty() {
       self.completed_waker.register(cx.waker());
