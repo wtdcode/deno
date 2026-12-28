@@ -2,13 +2,19 @@
 
 // Drop-in replacement for libuv integrated with deno_core's event loop.
 
+#[cfg(target_os = "wasi")]
+mod no_streams;
+#[cfg(not(target_os = "wasi"))]
 mod pipe;
+#[cfg(not(target_os = "wasi"))]
 mod stream;
+#[cfg(not(target_os = "wasi"))]
 mod tcp;
+#[cfg(not(target_os = "wasi"))]
 mod tty;
 mod waker;
 
-#[cfg(all(not(miri), test))]
+#[cfg(all(not(miri), not(target_os = "wasi"), test))]
 mod tests;
 
 use std::cell::Cell;
@@ -25,9 +31,15 @@ use std::task::Waker;
 use std::time::Duration;
 use std::time::Instant;
 
+#[cfg(target_os = "wasi")]
+pub use no_streams::*;
+#[cfg(not(target_os = "wasi"))]
 pub use pipe::*;
+#[cfg(not(target_os = "wasi"))]
 pub use stream::*;
+#[cfg(not(target_os = "wasi"))]
 pub use tcp::*;
+#[cfg(not(target_os = "wasi"))]
 pub use tty::*;
 
 #[repr(C)]
@@ -53,7 +65,7 @@ const UV_HANDLE_CLOSING: u32 = 1 << 2;
 // which vary depending on platform, fixed values on windows).
 macro_rules! uv_errno {
   ($name:ident, $unix:expr, $win:expr) => {
-    #[cfg(unix)]
+    #[cfg(any(unix, target_os = "wasi"))]
     pub const $name: i32 = -($unix);
     #[cfg(windows)]
     pub const $name: i32 = $win;
@@ -142,7 +154,7 @@ pub(crate) fn io_error_to_uv(err: &std::io::Error) -> c_int {
     ErrorKind::PermissionDenied => UV_EACCES,
     _ => {
       // On Unix, try to use the raw OS error for a more accurate mapping.
-      #[cfg(unix)]
+      #[cfg(any(unix, target_os = "wasi"))]
       if let Some(code) = err.raw_os_error() {
         return -code;
       }
@@ -393,6 +405,7 @@ impl UvLoopInner {
         return true;
       }
     }
+    #[cfg(not(target_os = "wasi"))]
     for handle_ptr in self.tcp_handles.borrow().iter() {
       // SAFETY: Handle pointers in tcp_handles are kept valid by the C caller until uv_close.
       let handle = unsafe { &**handle_ptr };
@@ -402,6 +415,7 @@ impl UvLoopInner {
         return true;
       }
     }
+    #[cfg(not(target_os = "wasi"))]
     for handle_ptr in self.tty_handles.borrow().iter() {
       // SAFETY: Handle pointers in tty_handles are kept valid by the C caller until uv_close.
       let handle = unsafe { &**handle_ptr };
@@ -411,6 +425,7 @@ impl UvLoopInner {
         return true;
       }
     }
+    #[cfg(not(target_os = "wasi"))]
     for handle_ptr in self.pipe_handles.borrow().iter() {
       // SAFETY: Handle pointers in pipe_handles are kept valid by the C caller until uv_close.
       let handle = unsafe { &**handle_ptr };
@@ -573,7 +588,15 @@ impl UvLoopInner {
   /// single event loop tick.
   ///
   /// # Safety
+  /// None; `unsafe` like the one that has handles to poll.
+  #[cfg(target_os = "wasi")]
+  pub(crate) unsafe fn run_io(&self) -> bool {
+    false
+  }
+
+  /// # Safety
   /// All TCP handle pointers in `tcp_handles` must be valid.
+  #[cfg(not(target_os = "wasi"))]
   pub(crate) unsafe fn run_io(&self) -> bool {
     // Drain ready queues once. Each popped handle is polled with a
     // `Context` built from its own per-handle waker; tokio re-registers
@@ -723,6 +746,7 @@ impl UvLoopInner {
     }
   }
 
+  #[cfg(not(target_os = "wasi"))]
   fn stop_tty(&self, handle: *mut uv_tty_t) {
     self
       .tty_handles
@@ -800,6 +824,7 @@ impl UvLoopInner {
     }
   }
 
+  #[cfg(not(target_os = "wasi"))]
   fn stop_tcp(&self, handle: *mut uv_tcp_t) {
     self
       .tcp_handles
@@ -856,6 +881,7 @@ impl UvLoopInner {
     }
   }
 
+  #[cfg(not(target_os = "wasi"))]
   fn stop_pipe(&self, handle: *mut uv_pipe_t) {
     self
       .pipe_handles
@@ -988,6 +1014,9 @@ pub fn uv_guess_handle(fd: c_int) -> uv_handle_type {
       _ => uv_handle_type::UV_UNKNOWN_HANDLE,
     }
   }
+
+  #[cfg(target_os = "wasi")]
+  uv_handle_type::UV_UNKNOWN_HANDLE
 }
 
 /// ### Safety
@@ -1485,12 +1514,15 @@ pub unsafe extern "C" fn uv_close(
       uv_handle_type::UV_CHECK => {
         inner.stop_check(handle as *mut uv_check_t);
       }
+      #[cfg(not(target_os = "wasi"))]
       uv_handle_type::UV_TCP => {
         inner.stop_tcp(handle as *mut uv_tcp_t);
       }
+      #[cfg(not(target_os = "wasi"))]
       uv_handle_type::UV_TTY => {
         inner.stop_tty(handle as *mut uv_tty_t);
       }
+      #[cfg(not(target_os = "wasi"))]
       uv_handle_type::UV_NAMED_PIPE => {
         inner.stop_pipe(handle as *mut uv_pipe_t);
       }

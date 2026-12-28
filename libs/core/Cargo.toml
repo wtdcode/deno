@@ -36,7 +36,7 @@ boxed_error.workspace = true
 bytes.workspace = true
 cooked-waker.workspace = true
 deno_core_icudata = { workspace = true, optional = true }
-deno_error = { workspace = true, features = ["serde_json", "serde", "url", "tokio"] }
+deno_error = { workspace = true, features = ["serde_json", "serde", "url"] }
 deno_ops.workspace = true
 deno_path_util.workspace = true
 deno_unsync = { workspace = true, features = ["tokio"] }
@@ -54,13 +54,20 @@ serde_v8 = { workspace = true, default-features = false }
 smallvec.workspace = true
 sourcemap.workspace = true
 static_assertions.workspace = true
-sys_traits = { workspace = true, features = ["real"] }
 thiserror.workspace = true
-tokio.workspace = true
 url.workspace = true
 uuid.workspace = true
 v8.workspace = true
 wasm_dep_analyzer = "0.4.0"
+
+[target.'cfg(not(target_os = "wasi"))'.dependencies]
+deno_error = { workspace = true, features = ["tokio"] }
+sys_traits = { workspace = true, features = ["real"] }
+tokio.workspace = true
+
+[target.'cfg(target_os = "wasi")'.dependencies]
+# What tokio supports there.
+tokio = { version = "1.47.1", features = ["io-util", "macros", "rt", "sync", "time"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true

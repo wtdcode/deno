@@ -33,8 +33,10 @@ mod ops_builtin_types;
 mod ops_builtin_v8;
 mod ops_metrics;
 pub mod reactor;
-#[cfg(feature = "reactor-tokio")]
+#[cfg(all(feature = "reactor-tokio", not(target_os = "wasi")))]
 pub mod reactor_tokio;
+#[cfg(target_os = "wasi")]
+pub mod reactor_wasi;
 mod runtime;
 mod snapshot_format;
 mod source_map;
@@ -43,6 +45,14 @@ mod tasks;
   non_camel_case_types,
   non_upper_case_globals,
   reason = "generated bindings match external API naming"
+)]
+#[cfg_attr(
+  target_os = "wasi",
+  allow(
+    dead_code,
+    unused_imports,
+    reason = "what serves streams, which WASI does not have"
+  )
 )]
 pub mod uv_compat;
 mod web_timeout;

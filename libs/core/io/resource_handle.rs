@@ -13,9 +13,9 @@ pub enum ResourceHandle {
   Socket(ResourceHandleSocket),
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, target_os = "wasi"))]
 pub type ResourceHandleFd = std::os::fd::RawFd;
-#[cfg(unix)]
+#[cfg(any(unix, target_os = "wasi"))]
 pub type ResourceHandleSocket = std::os::fd::RawFd;
 #[cfg(windows)]
 pub type ResourceHandleFd = std::os::windows::io::RawHandle;
@@ -30,8 +30,8 @@ impl ResourceHandle {
   }
 
   /// Converts a file-like thing to a [`ResourceHandle`].
-  #[cfg(unix)]
-  pub fn from_fd_like(io: &impl std::os::unix::io::AsRawFd) -> Self {
+  #[cfg(any(unix, target_os = "wasi"))]
+  pub fn from_fd_like(io: &impl std::os::fd::AsRawFd) -> Self {
     Self::Fd(io.as_raw_fd())
   }
 
@@ -42,8 +42,8 @@ impl ResourceHandle {
   }
 
   /// Converts a socket-like thing to a [`ResourceHandle`].
-  #[cfg(unix)]
-  pub fn from_socket_like(io: &impl std::os::unix::io::AsRawFd) -> Self {
+  #[cfg(any(unix, target_os = "wasi"))]
+  pub fn from_socket_like(io: &impl std::os::fd::AsRawFd) -> Self {
     Self::Socket(io.as_raw_fd())
   }
 
@@ -63,7 +63,7 @@ impl ResourceHandle {
         }
       }
     }
-    #[cfg(unix)]
+    #[cfg(any(unix, target_os = "wasi"))]
     {
       match self {
         Self::Fd(fd) => *fd >= 0,
@@ -99,7 +99,7 @@ impl ResourceHandle {
             std::os::windows::io::BorrowedHandle::borrow_raw(*fd).is_terminal()
           }
         }
-        #[cfg(unix)]
+        #[cfg(any(unix, target_os = "wasi"))]
         {
           // SAFETY: The resource remains open for the for the duration of borrow_raw
           unsafe { std::os::fd::BorrowedFd::borrow_raw(*fd).is_terminal() }
