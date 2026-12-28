@@ -25,10 +25,16 @@ flate2 = { workspace = true, features = ["default"] }
 futures.workspace = true
 serde.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
 unicode-normalization.workspace = true
 urlpattern.workspace = true
 uuid = { workspace = true, features = ["serde"] }
+
+[target.'cfg(not(target_os = "wasi"))'.dependencies]
+tokio.workspace = true
+
+[target.'cfg(target_os = "wasi")'.dependencies]
+# What tokio supports there.
+tokio = { version = "1.47.1", features = ["io-util", "macros", "rt", "sync", "time"] }
 
 [dev-dependencies]
 approx = "0.5.1"

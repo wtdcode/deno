@@ -63,6 +63,9 @@ pub trait ReactorInstant:
 }
 
 /// The default reactor type, selected by feature flags.
-/// When `reactor-tokio` is enabled, this is `TokioReactor`.
-#[cfg(feature = "reactor-tokio")]
+/// When `reactor-tokio` is enabled, this is `TokioReactor`, except on WASI,
+/// where tokio has no timers.
+#[cfg(all(feature = "reactor-tokio", not(target_os = "wasi")))]
 pub type DefaultReactor = crate::reactor_tokio::TokioReactor;
+#[cfg(target_os = "wasi")]
+pub type DefaultReactor = crate::reactor_wasi::WasiReactor;
