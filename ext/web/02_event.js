@@ -1669,6 +1669,9 @@ function defineEventHandler(
   });
 }
 
+// User code can replace the method, which must not hide exceptions.
+const EventTargetPrototypeDispatchEvent = EventTargetPrototype.dispatchEvent;
+
 let reportExceptionStackedCalls = 0;
 
 // https://html.spec.whatwg.org/#report-the-exception
@@ -1708,7 +1711,10 @@ function reportException(error) {
     error,
   });
   // Avoid recursing `reportException()` via error handlers more than once.
-  if (reportExceptionStackedCalls > 1 || globalThis_.dispatchEvent(event)) {
+  if (
+    reportExceptionStackedCalls > 1 ||
+    FunctionPrototypeCall(EventTargetPrototypeDispatchEvent, globalThis_, event)
+  ) {
     core.reportUnhandledException(error);
   }
   reportExceptionStackedCalls--;
