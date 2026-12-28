@@ -1,20 +1,25 @@
 [submodule "tests/util/std"]
 	path = tests/util/std
 	url = https://github.com/denoland/deno_std
+	update = none
 	shallow = true
 [submodule "tests/wpt/suite"]
 	path = tests/wpt/suite
 	url = https://github.com/web-platform-tests/wpt.git
+	update = none
 	shallow = true
 [submodule "tests/node_compat/runner/suite"]
 	path = tests/node_compat/runner/suite
 	url = https://github.com/denoland/node_test.git
+	update = none
 	shallow = true
 	ignore = untracked
 [submodule "tests/bench/testdata/lsp_benchdata"]
 	path = tests/bench/testdata/lsp_benchdata
 	url = https://github.com/denoland/deno_lsp_benchdata.git
+	update = none
 	shallow = true
 [submodule "tools/lzld"]
 	path = tools/lzld
 	url = https://github.com/littledivy/lzld
+	update = none
