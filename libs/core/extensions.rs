@@ -997,7 +997,7 @@ macro_rules! include_lazy_loaded_js_files {
     $(with_specifier $s2:literal)?
     $(= $config:tt)?
   ),* $(,)?) => {
-    $crate::__extension_include_js_files_inner!(mode=loaded, name=$name, dir=$crate::__extension_root_dir!($($dir)?), $([
+    $crate::__extension_include_js_files_detect!(name=$name, dir=$crate::__extension_root_dir!($($dir)?), $([
       // These entries will be parsed in __extension_include_js_files_inner
       $s1 $(with_specifier $s2)? $(= $config)?
     ]),*)
@@ -1024,10 +1024,20 @@ macro_rules! include_js_files_doctest {
 /// final binary. With a startup snapshot, the source is reachable via the
 /// snapshot bytes (for `esm`/`js`) or the residual lazy table emitted by the
 /// snapshot build (for `lazy_loaded_*`).
+#[cfg(not(target_os = "wasi"))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __extension_include_js_files_detect {
   ($($rest:tt)*) => { $crate::__extension_include_js_files_inner!(mode=loaded, $($rest)*) };
+}
+
+/// A WebAssembly module neither sees the disk it was built on nor starts from a
+/// V8 snapshot, so it embeds the source files.
+#[cfg(target_os = "wasi")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __extension_include_js_files_detect {
+  ($($rest:tt)*) => { $crate::__extension_include_js_files_inner!(mode=included, $($rest)*) };
 }
 
 /// This is the core of the [`include_js_files!`] and [`include_lazy_loaded_js_files`] macros. The first
