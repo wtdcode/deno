@@ -39,4 +39,4 @@ v8_enable_v8_checks = [
 [dependencies]
 rusty_v8 = { package = "v8", version = "158.0.0", optional = true, default-features = false }
 # 149.4.0-rc.4 with support for wasm32-wasip1, branch `v149.4.0-rc.4-quickjs-wasi`.
-v8x_backend = { package = "v8x", git = "https://github.com/wtdcode/v8x", rev = "7b000d0829074b74dab5ae8125be74447fef11ee", optional = true, default-features = false }
+v8x_backend = { package = "v8x", git = "https://github.com/wtdcode/v8x", rev = "3ba251d8f7dffe98b824c257cb8625b2da7d1078", optional = true, default-features = false }
