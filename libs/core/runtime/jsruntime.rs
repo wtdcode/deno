@@ -2489,6 +2489,13 @@ impl JsRuntime {
     // 2a. V8 task spawner tasks
     dispatched_ops |= Self::dispatch_task_spawner(cx, scope, context_state);
 
+    // Rejections that are left from before this iteration, such as that of the
+    // main module, are older than any timer. As in Node, they are reported
+    // first, and one that ends the program leaves no timer to run.
+    if !context_state.has_tick_scheduled() {
+      Self::dispatch_rejections(scope, context_state, exception_state)?;
+    }
+
     // 2b. Process expired JS timers first and immediately commit the
     // returned next-expiry state. Completed ops are resolved afterwards so
     // promise hooks that arm timers cannot be overwritten by an older timer
